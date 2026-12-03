@@ -1,0 +1,42 @@
+version: 2
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+    ldflags:
+      - -s -w
+      - -X main.version={{.Version}}
+      - -X main.commit={{.Commit}}
+      - -X main.date={{.Date}}
+
+archives:
+  - formats:
+      - binary
+
+nfpms:
+  - package_name: facts-trivy-sbom
+    homepage: https://github.com/zinrai/facts-trivy-sbom
+    maintainer: Hiroshi Umehara
+    description: |-
+      Write, for every host of a facts-inventory, a CycloneDX SBOM that
+      Trivy finds the host's vulnerabilities in.
+    license: MIT
+    formats:
+      - deb
+      - rpm
+    bindir: /usr/bin
+    file_name_template: "{{ .ConventionalFileName }}"
+
+changelog:
+  sort: desc
+
+release:
+  draft: false
