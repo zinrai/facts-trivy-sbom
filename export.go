@@ -20,7 +20,9 @@ func export(ctx context.Context, inv inventory, dir string) error {
 	}
 	var without []string
 	written := 0
-	err = inv.eachPackageList(ctx, func(r record) error {
+	// The dpkg record of every host, one at a time: the packages of
+	// thousands of hosts do not fit in memory.
+	err = inv.eachRecord(ctx, "/api/records?producer=hostfacts-dpkg&kind=dpkg", func(r record) error {
 		b, err := hostSBOM(r, systems)
 		if err != nil {
 			without = append(without, fmt.Sprintf("%s (%s): %v", r.Host, r.MachineID, err))

@@ -66,12 +66,6 @@ func (inv inventory) systems(ctx context.Context) (map[string]system, error) {
 	return systems, err
 }
 
-// eachPackageList calls f with the dpkg record of every host, one at a
-// time: the packages of thousands of hosts do not fit in memory.
-func (inv inventory) eachPackageList(ctx context.Context, f func(record) error) error {
-	return inv.eachRecord(ctx, "/api/records?producer=hostfacts-dpkg&kind=dpkg", f)
-}
-
 func (inv inventory) eachRecord(ctx context.Context, path string, f func(record) error) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, inv.base+path, nil)
 	if err != nil {
