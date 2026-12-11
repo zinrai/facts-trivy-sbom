@@ -40,19 +40,11 @@ type property struct {
 
 const installed = "install ok installed"
 
-// newSBOM describes a host from its dpkg record and its OS.
-func newSBOM(packages record, s system) (sbom, error) {
-	var data struct {
-		Packages *[]pkg `json:"packages"`
-	}
-	// The inventory checked the record against its schema only as far as
-	// data being an object. No SBOM, not one without packages, when they
-	// are not a list: a scanner would report the host as clean.
-	if err := json.Unmarshal(packages.Data, &data); err != nil || data.Packages == nil {
-		return sbom{}, errors.New("its dpkg record has no list of packages")
-	}
+// newSBOM describes the host of a record of packages and its OS, by the
+// name Trivy has for the OS, without the packages yet.
+func newSBOM(packages record, osName, osVersion string) sbom {
 	id := packages.MachineID
-	b := sbom{
+	return sbom{
 		BOMFormat:   "CycloneDX",
 		SpecVersion: "1.6",
 		// A machine_id is 32 hexadecimal digits, which a UUID is too.
@@ -63,10 +55,25 @@ func newSBOM(packages record, s system) (sbom, error) {
 			// platform, not device: Trivy refuses an SBOM about a device.
 			Component: component{Type: "platform", Name: packages.Host},
 		},
-		Components: []component{{Type: "operating-system", Name: s.ID, Version: s.VersionID}},
+		Components: []component{{Type: "operating-system", Name: osName, Version: osVersion}},
 		host:       packages.Host,
 		machineID:  id,
 	}
+}
+
+// dpkgSBOM describes a host from its dpkg record and its OS. The id of
+// its os-release is the name Trivy has for it: debian, ubuntu.
+func dpkgSBOM(packages record, s system) (sbom, error) {
+	var data struct {
+		Packages *[]pkg `json:"packages"`
+	}
+	// The inventory checked the record against its schema only as far as
+	// data being an object. No SBOM, not one without packages, when they
+	// are not a list: a scanner would report the host as clean.
+	if err := json.Unmarshal(packages.Data, &data); err != nil || data.Packages == nil {
+		return sbom{}, errors.New("its dpkg record has no list of packages")
+	}
+	b := newSBOM(packages, s.ID, s.VersionID)
 	for _, p := range *data.Packages {
 		// Only what is installed: a removed package whose configuration
 		// files remain is listed by dpkg and runs nothing.

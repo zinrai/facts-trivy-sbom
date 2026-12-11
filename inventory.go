@@ -16,8 +16,8 @@ type inventory struct {
 }
 
 // record is a record of a producer this tool knows the data of. Data is
-// read by what the caller asked for: an os of hostfacts, or a dpkg of
-// hostfacts-dpkg.
+// read by what the caller asked for: an os of hostfacts, a dpkg of
+// hostfacts-dpkg or an rpm of hostfacts-rpm.
 type record struct {
 	KindVersion int             `json:"kind_version"`
 	Host        string          `json:"host"`
@@ -26,10 +26,13 @@ type record struct {
 	Data        json.RawMessage `json:"data"`
 }
 
-// system is the data of hostfacts' os, as far as an SBOM names it.
+// system is the data of hostfacts' os, as far as an SBOM names it, and
+// the name of its host: a host without packages is told by it.
 type system struct {
 	ID        string `json:"id"`
 	VersionID string `json:"version_id"`
+
+	host string
 }
 
 // pkg is one of the packages of hostfacts-dpkg's dpkg.
@@ -42,8 +45,8 @@ type pkg struct {
 	SourceVersion string `json:"source_version"`
 }
 
-// knownVersion is the kind_version of os and of dpkg whose data this tool
-// reads. A record of another is not read as if it were this one: packages
+// knownVersion is the kind_version of os, of dpkg and of rpm whose data
+// this tool reads. A record of another is not read as if it were this one: packages
 // under another name would give an SBOM without them, which a scanner
 // reports as a host without vulnerabilities.
 const knownVersion = 1
@@ -56,7 +59,7 @@ func (inv inventory) systems(ctx context.Context) (map[string]system, error) {
 		if r.KindVersion != knownVersion {
 			return nil
 		}
-		var s system
+		s := system{host: r.Host}
 		if err := json.Unmarshal(r.Data, &s); err != nil {
 			return err
 		}

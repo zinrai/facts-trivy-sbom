@@ -50,7 +50,7 @@ func TestOnlyInstalledPackagesAreListed(t *testing.T) {
 func TestRecordWithoutAListOfPackagesGivesNoSBOM(t *testing.T) {
 	for _, data := range []string{`{}`, `{"packages":"bash"}`, `{"installed":[{"name":"bash"}]}`} {
 		r := record{KindVersion: 1, Host: "node01", MachineID: hostA, Data: json.RawMessage(data)}
-		if _, err := newSBOM(r, bookworm); err == nil {
+		if _, err := dpkgSBOM(r, bookworm); err == nil {
 			t.Errorf("data %s gave an SBOM, which a scanner would report as a host without vulnerabilities", data)
 		}
 	}
@@ -58,7 +58,7 @@ func TestRecordWithoutAListOfPackagesGivesNoSBOM(t *testing.T) {
 
 func mustSBOM(t *testing.T, packages record, s system) sbom {
 	t.Helper()
-	b, err := newSBOM(packages, s)
+	b, err := dpkgSBOM(packages, s)
 	if err != nil {
 		t.Fatal(err)
 	}
